@@ -1,0 +1,14 @@
+pandas~=2.3.3
+matplotlib~=3.10.7
+seaborn
+numpy~=2.3.4
+openpyxl
+scikit-learn~=1.7.2
+graphviz
+torch~=2.10.0
+torchvision
+joblib~=1.5.2
+geopandas~=1.1.1
+statsmodels~=0.14.6
+networkx
+scipy~=1.15.3

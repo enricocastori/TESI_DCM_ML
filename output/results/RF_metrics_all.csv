@@ -1,0 +1,4 @@
+metric,value
+Top-1 accuracy,0.29193548387096774
+Top-2 accuracy,0.44516129032258067
+Top-3 accuracy,0.5532258064516129
