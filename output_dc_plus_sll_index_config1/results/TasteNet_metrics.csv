@@ -1,7 +1,0 @@
-metric,value
-NLL,2.5934737898097744
-Top-1 accuracy,0.2908745247148289
-Top-2 accuracy,0.42775665399239543
-Top-3 accuracy,0.5
-n_train,93214.0
-n_test,19988.0

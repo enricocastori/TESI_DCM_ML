@@ -1,7 +1,0 @@
-Experiment,Best Top-1,Best NLL
-Alt - config1,RF (0.361),TasteNet (2.582)
-Alt - config2,RF (0.335),CL (2.527)
-Alt - config3,RF (0.325),CL (2.454)
-Ind - config1,RF (0.327),TasteNet (2.593)
-Ind - config2,RF (0.327),CL (2.527)
-Ind - config3,RF (0.321),CL (2.483)

@@ -1,6 +1,0 @@
-metric,value
-Top-1 accuracy,0.33460076045627374
-Top-2 accuracy,0.4866920152091255
-Top-3 accuracy,0.6045627376425855
-n_train,93214.0
-n_test,19988.0
