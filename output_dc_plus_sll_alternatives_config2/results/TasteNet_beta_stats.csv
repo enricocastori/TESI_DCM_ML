@@ -1,0 +1,8 @@
+variable,beta_mean,beta_std,t_stat,p_value
+dist_km_squared,-0.22789034,0.12712313,-41.114426,0.0
+dist_km,-1.008352,0.32468733,-71.22619,0.0
+SC_DOM,0.12773721,0.10030615,29.206717,0.0
+SC_OFF,0.30084175,0.09753021,70.74436,0.0
+Addetti delle imprese individuali per 100 addetti,-0.21370094,0.122958474,-39.860325,0.0
+Incidenza delle unità locali con dipendenti,0.5512655,0.19353813,65.32616,0.0
+Incidenza delle unità locali nelle attività ad alta tecnologia e intense in conoscenza,0.6377741,0.1260472,116.04504,0.0
