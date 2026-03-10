@@ -59,7 +59,7 @@ Script:
 
 - `data/raw/create_conversion__sll_2011_2021.py`
 
-Esegue merge tra shapefile SLL 2011/2021 e salva:
+Esegue merge tra indici SLL 2011/2021 e salva:
 
 - `data/raw/conversion_sll_2011_2021.csv`
 
