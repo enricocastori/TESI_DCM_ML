@@ -103,22 +103,25 @@ Script principale:
 
 - `main.py`
 
-In `main.py` imposta:
-
-- `dataset_key`: `"dc_plus_sll_index"` oppure `"dc_plus_sll_alternatives"`
-- `config_key`: `"config1"`, `"config2"`, `"config3"`
-
 Poi esegui:
 
 ```bash
 python main.py
 ```
 
-Ogni run genera una cartella:
+`main.py` ora esegue automaticamente tutti gli esperimenti:
 
-- `output_{dataset_key}_{config_key}/`
-	- `results/`
-	- `img/`
+- 2 dataset (`dc_plus_sll_index`, `dc_plus_sll_alternatives`)
+- 3 configurazioni (`config1`, `config2`, `config3`)
+- totale: 6 run
+
+Per ogni combinazione genera:
+
+- `output_{dataset_key}_{config_key}/results`
+- `output_{dataset_key}_{config_key}/img`
+
+Al termine esegue anche il plotting aggregato (equivalente a lanciare `plot_all_results.py`).
+
 
 ### Nota su `dc_plus_sll_index`
 
@@ -195,6 +198,9 @@ Script:
 
 - `plot_all_results.py`
 
+I plot vengono generati automaticamente da `main.py` a fine esecuzione batch.
+Puoi comunque rilanciarli separatamente se hai già i `combined_metrics.csv`.
+
 Legge automaticamente tutti i file:
 
 - `output_*/results/combined_metrics.csv`
@@ -242,9 +248,13 @@ pip install -r requirements.txt
 
 1. `python data/raw/create_conversion__sll_2011_2021.py`
 2. `python data/processed/create_final_df.py`
-3. Configura `dataset_key` e `config_key` in `main.py`
-4. `python main.py`
-5. (Opzionale) `python plot_all_results.py`
+3. `python main.py`
+
+Con il passo 3 ottieni automaticamente:
+
+- tutti i 6 esperimenti
+- tutti i `combined_metrics.csv`
+- i plot in `output_combined_plots/`
 
 ---
 

@@ -298,11 +298,11 @@ class RandomForestModel:
                 precision=2,
             )
             
-            title = f"Tree #{rank} (idx={tree_idx}) | Depth: {depth}"
+            title = f"Tree #{rank} | Depth: {depth}"
             plt.suptitle(title, fontsize=16, y=0.98)
             
             plt.savefig(
-                os.path.join(self.img_dir, f"tree_{self.model_name}_rank{rank}_idx{tree_idx}.png"),
+                os.path.join(self.img_dir, f"tree_{self.model_name}_rank{rank}.png"),
                 bbox_inches="tight",
             )
             plt.close()

@@ -153,15 +153,15 @@ class Preprocessor:
     
         # split per gruppi (importante: non splittare righe!)
     
-    def train_dev_test_split_by_group(self, df, group_col="transizione_id", test_size=0.15, dev_size=0.15, random_state=42):
+    def train_dev_test_split_by_group(self, df, group_col="transizione_id", test_size=0.20, dev_size=0.20, random_state=42):
         all_gids = df[group_col].drop_duplicates().values
         rng = np.random.default_rng(42)
         rng.shuffle(all_gids)
 
         n = len(all_gids)
-        train_g = set(all_gids[: int(0.7*n)])
-        dev_g   = set(all_gids[int(0.7*n): int(0.85*n)])
-        test_g  = set(all_gids[int(0.85*n):])
+        train_g = set(all_gids[: int(0.6*n)])
+        dev_g   = set(all_gids[int(0.6*n): int(0.8*n)])
+        test_g  = set(all_gids[int(0.8*n):])
 
         df_train = df[df[group_col].isin(train_g)].copy()
         df_dev   = df[df[group_col].isin(dev_g)].copy()

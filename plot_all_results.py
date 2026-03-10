@@ -14,12 +14,12 @@ plt.rcParams['figure.figsize'] = (16, 10)
 plt.rcParams['font.size'] = 10
 
 # Directory di output
-OUTPUT_IMG_DIR = "output_combined_plots"
+OUTPUT_IMG_DIR = os.path.join("output", "combined_plots")
 os.makedirs(OUTPUT_IMG_DIR, exist_ok=True)
 
 # Trova tutti i file combined_metrics.csv
 base_dir = Path(".")
-metric_files = list(base_dir.glob("output_*/results/combined_metrics.csv"))
+metric_files = list(base_dir.glob("output/*/results/combined_metrics.csv"))
 
 print(f"Trovati {len(metric_files)} esperimenti")
 print()

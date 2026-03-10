@@ -4,6 +4,8 @@ con configurazioni flessibili
 """
 import pandas as pd
 import os
+import subprocess
+import sys
 from preprocess import Preprocessor
 from models import ConditionalLogitModel, RandomForestModel, TasteNetModel
 
@@ -191,55 +193,64 @@ def save_combined_metrics(all_metrics, results_dir):
 # MAIN EXECUTION
 # ============================================
 
-def main():
-    """
-    Funzione principale per eseguire tutti gli esperimenti
-    
-    ISTRUZIONI:
-    1. Modifica i parametri qui sotto per scegliere:
-       - dataset_key: "dc_plus_sll_index" o "dc_plus_sll_alternatives"
-       - config_key: "config1", "config2", o "config3"
-    2. Esegui lo script: python main.py
-    """
-    
-    # ===== PARAMETRI DA MODIFICARE =====
-    dataset_key = "dc_plus_sll_index"  # Cambia qui il dataset
-    config_key = "config3"                    # Cambia qui la configurazione
-    # ====================================
-    
-    # Setup
+def run_all_experiments():
+    """Esegue automaticamente tutti gli esperimenti (2 dataset x 3 config)."""
     preprocessor = Preprocessor()
-    dataset_path = DATASETS[dataset_key]
-    base_cols = adjust_base_cols_for_dataset(BASE_COLS_CONFIGS[config_key], dataset_key)
-    
-    # Crea nome output directory
-    output_dirname = f"output_{dataset_key}_{config_key}"
-    results_dir = os.path.join(output_dirname, "results")
-    img_dir = os.path.join(output_dirname, "img")
-    
-    os.makedirs(results_dir, exist_ok=True)
-    os.makedirs(img_dir, exist_ok=True)
-    
+    experiment_count = 0
+    total_experiments = len(DATASETS) * len(BASE_COLS_CONFIGS)
+
+    for dataset_key, dataset_path in DATASETS.items():
+        print(f"\n{'#'*60}")
+        print(f"# DATASET: {dataset_key}")
+        print(f"{'#'*60}\n")
+
+        # Carica/prepara una sola volta per dataset
+        train_df, dev_df, test_df = load_and_prepare_data(dataset_path, preprocessor)
+
+        for config_key, base_cols_cfg in BASE_COLS_CONFIGS.items():
+            experiment_count += 1
+            base_cols = adjust_base_cols_for_dataset(base_cols_cfg, dataset_key)
+
+            output_dirname = os.path.join("output", f"{dataset_key}_{config_key}")
+            results_dir = os.path.join(output_dirname, "results")
+            img_dir = os.path.join(output_dirname, "img")
+
+            os.makedirs(results_dir, exist_ok=True)
+            os.makedirs(img_dir, exist_ok=True)
+
+            print(f"\n{'='*60}")
+            print(f"EXPERIMENT {experiment_count}/{total_experiments}")
+            print(f"Dataset: {dataset_key}")
+            print(f"Config: {config_key}")
+            print(f"Base cols: {len(base_cols)} features")
+            print(f"Output: {output_dirname}")
+            print(f"{'='*60}\n")
+
+            all_metrics = run_all_models(train_df, dev_df, test_df, base_cols, results_dir, img_dir)
+            save_combined_metrics(all_metrics, results_dir)
+
+            print(f"\n{'-'*60}")
+            print(f"COMPLETED: {output_dirname}")
+            print(f"{'-'*60}\n")
+
+
+def generate_aggregate_plots():
+    """Genera i plot aggregati su tutti gli esperimenti eseguendo plot_all_results.py."""
     print(f"\n{'#'*60}")
-    print(f"# EXPERIMENT CONFIGURATION")
-    print(f"# Dataset: {dataset_key}")
-    print(f"# Config: {config_key}")
-    print(f"# Base cols: {len(base_cols)} features")
-    print(f"# Output dir: {output_dirname}")
+    print("# GENERATING AGGREGATE PLOTS")
     print(f"{'#'*60}\n")
-    
-    # Carica dati
-    train_df, dev_df, test_df = load_and_prepare_data(dataset_path, preprocessor)
-    
-    # Esegui tutti i modelli
-    all_metrics = run_all_models(train_df, dev_df, test_df, base_cols, results_dir, img_dir)
-    
-    # Salva metriche combinate
-    save_combined_metrics(all_metrics, results_dir)
-    
+
+    subprocess.run([sys.executable, "plot_all_results.py"], check=True)
+
+
+def main():
+    """Esegue tutti gli esperimenti e poi genera i plot complessivi."""
+    run_all_experiments()
+    generate_aggregate_plots()
+
     print(f"\n{'#'*60}")
-    print(f"# EXPERIMENT COMPLETED SUCCESSFULLY!")
-    print(f"# Check results in: {output_dirname}/")
+    print("# ALL EXPERIMENTS COMPLETED SUCCESSFULLY!")
+    print("# Combined plots saved in: output/combined_plots/")
     print(f"{'#'*60}\n")
 
 
