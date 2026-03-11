@@ -158,10 +158,7 @@ Output:
 
 ### 5.3 TasteNet (`TasteNet`)
 
-Classi:
-
-- `TasteNetModel` in `models.py`
-- architettura rete in `TASTENET.py`
+Classe: `TasteNetModel` in `models.py`
 
 Caratteristiche:
 
