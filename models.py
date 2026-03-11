@@ -11,6 +11,7 @@ from statsmodels.discrete.conditional_models import ConditionalLogit
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 
@@ -327,6 +328,96 @@ class TasteNetModel:
         self.beta_stats = None
         self.scaler_z = None
         self.scaler_x = None
+
+    class ChoiceDataset(Dataset):
+        """Dataset per modelli di scelta discreta in formato long."""
+
+        def __init__(self, df: pd.DataFrame, z_cols: list, x_cols: list):
+            self.df = df.copy()
+            self.z_cols = z_cols
+            self.x_cols = x_cols
+
+            chosen_per_group = self.df.groupby("transizione_id")["choice"].sum()
+            valid_groups = chosen_per_group[chosen_per_group == 1].index
+            self.df = self.df[self.df["transizione_id"].isin(valid_groups)].copy()
+
+            self.group_ids = self.df["transizione_id"].drop_duplicates().tolist()
+            self.df.sort_values(["transizione_id", "SLL_alternatives"], inplace=True)
+
+        def __len__(self):
+            return len(self.group_ids)
+
+        def __getitem__(self, idx: int):
+            gid = self.group_ids[idx]
+            g = self.df[self.df["transizione_id"] == gid]
+
+            z = g[self.z_cols].iloc[0].to_numpy(dtype=np.float32)
+            x = g[self.x_cols].to_numpy(dtype=np.float32)
+            y_idx = int(np.argmax(g["choice"].to_numpy(dtype=np.int64)))
+
+            return {
+                "z": torch.from_numpy(z),
+                "x": torch.from_numpy(x),
+                "y": torch.tensor(y_idx, dtype=torch.long),
+            }
+
+    class TasteNetMNL(nn.Module):
+        """TasteNet MNL con vincoli di segno sui coefficienti."""
+
+        def __init__(self, dz: int, k: int, hidden: int = 64, negative_beta_idxs=None):
+            super().__init__()
+            self.dz = dz
+            self.k = k
+            self.negative_beta_idxs = set(negative_beta_idxs or [])
+
+            self.net = nn.Sequential(
+                nn.Linear(dz, hidden),
+                nn.ReLU(),
+                nn.Linear(hidden, k),
+            )
+
+        def transform_betas(self, raw_beta: torch.Tensor) -> torch.Tensor:
+            beta = raw_beta.clone()
+
+            for j in self.negative_beta_idxs:
+                beta[:, j] = -torch.exp(raw_beta[:, j])
+
+            return beta
+
+        def forward(self, Z: torch.Tensor, X: torch.Tensor):
+            raw_beta = self.net(Z)
+            beta = self.transform_betas(raw_beta)
+            logits = torch.einsum("bk,bjk->bj", beta, X)
+            return logits, beta
+
+    @staticmethod
+    def masked_log_softmax(logits: torch.Tensor, mask: torch.Tensor, dim: int = -1) -> torch.Tensor:
+        """Applica log-softmax mascherando alternative non valide."""
+        neg_inf = torch.finfo(logits.dtype).min
+        logits = logits.masked_fill(~mask, neg_inf)
+        return F.log_softmax(logits, dim=dim)
+
+    @staticmethod
+    def collate_choice(batch):
+        """Collate function con padding delle alternative a Jmax."""
+        z_list = [b["z"] for b in batch]
+        x_list = [b["x"] for b in batch]
+        y = torch.stack([b["y"] for b in batch], dim=0)
+
+        Z = torch.stack(z_list, dim=0)
+        Jmax = max(x.shape[0] for x in x_list)
+        K = x_list[0].shape[1]
+        B = len(batch)
+
+        X = torch.zeros((B, Jmax, K), dtype=torch.float32)
+        mask = torch.zeros((B, Jmax), dtype=torch.bool)
+
+        for i, x in enumerate(x_list):
+            J = x.shape[0]
+            X[i, :J] = x
+            mask[i, :J] = True
+
+        return Z, X, y, mask
     
     def _prepare_data(self, df):
         """Prepara e scala i dati come nel main originale"""        
@@ -344,9 +435,6 @@ class TasteNetModel:
     
     def fit(self, train_df, dev_df, epochs=30, lr=0.001, batch_size=256):
         """Training con early stopping su dev set"""
-        from TASTENET import TasteNetMNL, ChoiceDataset, collate_choice, masked_log_softmax
-        import math
-        
         # Prepara e scala i dati (fit scaler su train)
         train_df = self._prepare_data(train_df)
         dev_df = self._prepare_data(dev_df)
@@ -363,16 +451,16 @@ class TasteNetModel:
         dev_df[self.x_cols] = self.scaler_x.transform(dev_df[self.x_cols])
         
         # Prepara dataset
-        train_ds = ChoiceDataset(train_df, self.z_cols, self.x_cols)
-        dev_ds = ChoiceDataset(dev_df, self.z_cols, self.x_cols)
+        train_ds = self.ChoiceDataset(train_df, self.z_cols, self.x_cols)
+        dev_ds = self.ChoiceDataset(dev_df, self.z_cols, self.x_cols)
         
-        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, collate_fn=collate_choice)
-        dev_loader = DataLoader(dev_ds, batch_size=512, shuffle=False, collate_fn=collate_choice)
+        train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, collate_fn=self.collate_choice)
+        dev_loader = DataLoader(dev_ds, batch_size=512, shuffle=False, collate_fn=self.collate_choice)
         
         # Inizializza modello (usa TasteNetMNL con vincoli)
         dz = len(self.z_cols)
         k = len(self.x_cols)
-        self.net = TasteNetMNL(dz=dz, k=k, hidden=64, negative_beta_idxs=self.negative_beta_idxs)
+        self.net = self.TasteNetMNL(dz=dz, k=k, hidden=64, negative_beta_idxs=self.negative_beta_idxs)
         
         optimizer = optim.Adam(self.net.parameters(), lr=lr, weight_decay=0.0)
         
@@ -389,7 +477,7 @@ class TasteNetModel:
                 optimizer.zero_grad()
                 
                 logits, beta = self.net(Z, X)
-                log_probs = masked_log_softmax(logits, mask, dim=1)
+                log_probs = self.masked_log_softmax(logits, mask, dim=1)
                 loss = torch.nn.functional.nll_loss(log_probs, y)
                 
                 loss.backward()
@@ -411,7 +499,7 @@ class TasteNetModel:
             with torch.no_grad():
                 for Z, X, y, mask in dev_loader:
                     logits, beta = self.net(Z, X)
-                    log_probs = masked_log_softmax(logits, mask, dim=1)
+                    log_probs = self.masked_log_softmax(logits, mask, dim=1)
                     
                     loss = torch.nn.functional.nll_loss(log_probs, y, reduction='sum')
                     dev_loss += loss.item()
@@ -478,15 +566,13 @@ class TasteNetModel:
     
     def evaluate(self, test_df, train_df):
         """Valuta il modello sul test set (metodo fedele a eval_nll_acc originale)"""
-        from TASTENET import ChoiceDataset, collate_choice, masked_log_softmax
-        
         # Prepara e scala test_df con gli stessi scaler del training
         test_df = self._prepare_data(test_df)
         test_df[self.z_cols] = self.scaler_z.transform(test_df[self.z_cols])
         test_df[self.x_cols] = self.scaler_x.transform(test_df[self.x_cols])
         
-        test_ds = ChoiceDataset(test_df, self.z_cols, self.x_cols)
-        test_loader = DataLoader(test_ds, batch_size=512, shuffle=False, collate_fn=collate_choice)
+        test_ds = self.ChoiceDataset(test_df, self.z_cols, self.x_cols)
+        test_loader = DataLoader(test_ds, batch_size=512, shuffle=False, collate_fn=self.collate_choice)
         
         self.net.eval()
         test_loss = 0.0
@@ -498,7 +584,7 @@ class TasteNetModel:
         with torch.no_grad():
             for Z, X, y, mask in test_loader:
                 logits, beta = self.net(Z, X)
-                log_probs = masked_log_softmax(logits, mask, dim=1)
+                log_probs = self.masked_log_softmax(logits, mask, dim=1)
                 
                 loss = torch.nn.functional.nll_loss(log_probs, y, reduction='sum')
                 test_loss += loss.item()
