@@ -28,8 +28,6 @@ INDIVIDUAL_COLS = [
 BASE_COLS_CONFIGS = {
     "config1": [
         "dist_km",
-        "SC_DOM",
-        "SC_OFF",
         "Addetti delle imprese individuali per 100 addetti",
         "Incidenza delle unità locali con dipendenti",
         "Incidenza delle unità locali nelle attività ad alta tecnologia e intense in conoscenza"
@@ -37,8 +35,6 @@ BASE_COLS_CONFIGS = {
     "config2": [
         "dist_km_squared",
         "dist_km",
-        "SC_DOM",
-        "SC_OFF",
         "Addetti delle imprese individuali per 100 addetti",
         "Incidenza delle unità locali con dipendenti",
         "Incidenza delle unità locali nelle attività ad alta tecnologia e intense in conoscenza"
@@ -57,8 +53,7 @@ BASE_COLS_CONFIGS = {
              'Addetti delle imprese con MOL corretto non negativo per 100 addetti', 
              'Addetti delle imprese individuali per 100 addetti', 
              'Addetti delle microimprese per 100 addetti', 
-             'Imprese residenti per 100 individui residenti', 
-             'SC_DOM', 'SC_OFF', 'dist_km', 'dist_km_squared'
+             'Imprese residenti per 100 individui residenti', 'dist_km', 'dist_km_squared'
     ]
 }
 

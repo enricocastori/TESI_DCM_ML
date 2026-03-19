@@ -41,8 +41,6 @@ INDIVIDUAL_COLS = [
 
 X_COLS = [
     "dist_km",
-    "SC_DOM",
-    "SC_OFF",
     "Addetti delle imprese individuali per 100 addetti",
     "Incidenza delle unità locali con dipendenti",
     "Incidenza delle unità locali nelle attività ad alta tecnologia e intense in conoscenza",
