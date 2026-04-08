@@ -44,7 +44,7 @@ class ConditionalLogitModel:
         return df, X_cols
     
     def fit(self, train_df):
-        """Fit del modello MNL su training set"""
+        """Fit del modello su training set"""
         train_df, X_cols = self.prepare_data(train_df)
         
         X_train = self.scaler.fit_transform(train_df[X_cols].values)
@@ -63,6 +63,9 @@ class ConditionalLogitModel:
             "p_value": self.result.pvalues,
             "odds_ratio_exp_beta": np.exp(self.result.params)
         }).sort_values("odds_ratio_exp_beta", ascending=False)
+
+        num_cols = self.beta_stats.select_dtypes(include=[np.number]).columns
+        self.beta_stats[num_cols] = self.beta_stats[num_cols].round(3)
         
         print(f"[{self.model_name}] Model fitted successfully")
         return self
@@ -142,7 +145,10 @@ class ConditionalLogitModel:
         metrics_df.to_csv(os.path.join(self.results_dir, f"{self.model_name}_metrics.csv"), index=False)
         
         # Beta stats
-        self.beta_stats.to_csv(os.path.join(self.results_dir, f"{self.model_name}_beta_stats.csv"), index=False)
+        beta_stats_to_save = self.beta_stats.copy()
+        num_cols = beta_stats_to_save.select_dtypes(include=[np.number]).columns
+        beta_stats_to_save[num_cols] = beta_stats_to_save[num_cols].round(3)
+        beta_stats_to_save.to_csv(os.path.join(self.results_dir, f"{self.model_name}_beta_stats.csv"), index=False)
         
         print(f"[{self.model_name}] Results saved in {self.results_dir}")
 
@@ -164,16 +170,16 @@ class RandomForestModel:
         self.feature_importances = None
         
     def prepare_features(self, train, test):
-        """Prepara features per RF - solo colonne numeriche da base_cols"""
+        """Prepara features per RF usando base_cols + individual_cols."""
         feature_cols = [
-            col for col in self.base_cols
+            col for col in (self.base_cols + self.individual_cols)
             if col in train.columns and col in test.columns
         ]
         
         train = train.copy()
         test = test.copy()
         
-        # Conversione numerica per base_cols
+        # Conversione numerica per tutte le feature
         for col in feature_cols:
             train[col] = pd.to_numeric(train[col], errors="coerce")
             test[col] = pd.to_numeric(test[col], errors="coerce")
@@ -197,6 +203,7 @@ class RandomForestModel:
             n_estimators=1000,
             max_features="sqrt",
             min_samples_leaf=50,
+            max_depth=10,
             n_jobs=-1,
             random_state=42,
             bootstrap=True,
@@ -295,7 +302,7 @@ class RandomForestModel:
                 filled=True,
                 max_depth=2,
                 fontsize=14,
-                proportion=False,
+                proportion=True,
                 precision=2,
             )
             
@@ -314,7 +321,6 @@ class TasteNetModel:
     """
     Modello TasteNet MNL con eterogeneità
     USA sia z_cols (individual) che x_cols (alternative-specific)
-    Replica fedelmente l'implementazione di TASTENET_MNL_model.py
     """
     
     def __init__(self, z_cols, x_cols, results_dir="output/results", model_name="TasteNet", negative_beta_idxs=None):
@@ -563,6 +569,9 @@ class TasteNetModel:
             "beta_mean": beta_mean,
             "beta_std_heterogeneity": beta_std,  # Rinominato per chiarezza
         })
+
+        num_cols = self.beta_stats.select_dtypes(include=[np.number]).columns
+        self.beta_stats[num_cols] = self.beta_stats[num_cols].round(3)
     
     def evaluate(self, test_df, train_df):
         """Valuta il modello sul test set (metodo fedele a eval_nll_acc originale)"""
@@ -648,7 +657,10 @@ class TasteNetModel:
         
         # Beta stats
         if self.beta_stats is not None:
-            self.beta_stats.to_csv(
+            beta_stats_to_save = self.beta_stats.copy()
+            num_cols = beta_stats_to_save.select_dtypes(include=[np.number]).columns
+            beta_stats_to_save[num_cols] = beta_stats_to_save[num_cols].round(3)
+            beta_stats_to_save.to_csv(
                 os.path.join(self.results_dir, f"{self.model_name}_beta_stats.csv"), 
                 index=False
             )
