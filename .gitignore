@@ -3,6 +3,9 @@ output/
 output_*/
 output_combined_plots/
 
+# Sensitive data (privacy)
+data/
+
 # Python cache
 __pycache__/
 *.py[cod]
